@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🌟 Star Duel - Single & Online PvP</title>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background: #0a0a2e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', 'Poppins', sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    #container {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      background: #0a0a2e;
+    }
+    /* Panel Menu Utama */
+    #menu-panel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 10, 40, 0.9);
+      border: 2px solid #ffd700;
+      border-radius: 24px;
+      padding: 30px 20px;
+      width: 90%;
+      max-width: 340px;
+      color: #fff;
+      text-align: center;
+      z-index: 10;
+      box-shadow: 0 0 40px rgba(255,215,0,0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #menu-panel h1 {
+      color: #ffd700;
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+    .menu-btn {
+      background: #ffd700;
+      border: none;
+      padding: 16px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      color: #0a0a2e;
+      transition: 0.2s;
+      width: 100%;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .menu-btn:active {
+      transform: scale(0.96);
+      background: #ffc107;
+    }
+    #online-panel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 10, 40, 0.95);
+      border: 2px solid #4fc3f7;
+      border-radius: 20px;
+      padding: 20px;
+      width: 90%;
+      max-width: 320px;
+      color: #fff;
+      text-align: center;
+      z-index: 15;
+      box-shadow: 0 0 30px rgba(79,195,247,0.3);
+      flex-direction: column;
+      gap: 12px;
+    }
+    #online-panel input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      text-align: center;
+      background: #1a1a4a;
+      color: white;
+      border: 1px solid #555;
+    }
+    #online-panel .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .online-btn {
+      background: #4fc3f7;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      color: #0a0a2e;
+      flex: 1;
+      transition: 0.2s;
+    }
+    .online-btn:active {
+      transform: scale(0.95);
+    }
+    .back-btn {
+      background: #555;
+      color: white;
+    }
+    #status-text {
+      font-size: 13px;
+      color: #ccc;
+      word-break: break-all;
+    }
+    /* Tombol Kembali saat bermain */
+    #backInGameBtn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+    }
+    /* Kontrol Virtual */
+    #game-controls {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 15px;
+      pointer-events: none;
+      z-index: 5;
+      display: none;
+    }
+    .move-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .ctrl-btn {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.4);
+      color: white;
+      font-size: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    .ctrl-btn:active {
+      background: rgba(255,255,255,0.4);
+      transform: scale(0.9);
+    }
+    .fire-btn {
+      width: 85px;
+      height: 85px;
+      border-radius: 50%;
+      background: rgba(255, 80, 80, 0.6);
+      border: 3px solid #ff5555;
+      color: white;
+      font-size: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: 0.1s;
+      box-shadow: 0 0 25px rgba(255,0,0,0.5);
+    }
+    .fire-btn:active {
+      background: #ff3333;
+      transform: scale(0.9);
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+<div id="container">
+  <canvas id="gameCanvas"></canvas>
+  
+  <!-- Menu Utama -->
+  <div id="menu-panel">
+    <h1>🌟 Star Duel</h1>
+    <button class="menu-btn" id="btnSingle">🕹️ Main Sendiri (vs AI)</button>
+    <button class="menu-btn" id="btnOnline">⚔️ Duel Online (2 Player)</button>
+  </div>
+
+  <!-- Panel Online -->
+  <div id="online-panel" class="hidden" style="display:none;">
+    <h3 style="color:#4fc3f7;">⚔️ Duel Online</h3>
+    <input type="text" id="roomIdInput" placeholder="Masukkan ID Room">
+    <div class="btn-row">
+      <button class="online-btn" id="hostBtn">🚀 Buat Room</button>
+      <button class="online-btn" id="joinBtn">🔗 Gabung</button>
+    </div>
+    <button class="online-btn back-btn" id="backToMenuBtn">↩️ Kembali</button>
+    <div id="status-text">Buat room baru atau gabung dengan ID teman</div>
+  </div>
+
+  <!-- Tombol Kembali saat bermain -->
+  <button id="backInGameBtn">↩️ Menu</button>
+
+  <!-- Kontrol Virtual -->
+  <div id="game-controls" class="hidden" style="display:none;">
+    <div class="move-btns">
+      <div class="ctrl-btn" id="btnUp">▲</div>
+      <div class="ctrl-btn" id="btnDown">▼</div>
+    </div>
+    <div class="fire-btn" id="btnFire">⚡</div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 400;
+    const H = 600;
+    canvas.width = W;
+    canvas.height = H;
+
+    // Game state
+    const MODE = { NONE: 'none', SINGLE: 'single', ONLINE: 'online' };
+    let currentMode = MODE.NONE;
+    let gameRunning = false;
+    let gameOver = false;
+
+    // Player (kiri)
+    const player = {
+      x: 60, y: H/2, width: 26, height: 60, lives: 5,
+      color: '#4FC3F7', lightColor: '#B3E5FC',
+      shootCooldown: 0, shootDelay: 0.4,
+      lastTapTime: 0  // untuk interval ketukan
+    };
+
+    // Lawan (kanan) - AI atau remote
+    const opponent = {
+      x: W - 60, y: H/2, width: 26, height: 60, lives: 5,
+      color: '#EF5350', lightColor: '#FFCDD2',
+      shootCooldown: 0, shootDelay: 0.5,
+      aiTimer: 0, aiDir: 1, aiSpeed: 80 + Math.random()*40
+    };
+
+    let bullets = [];
+    let particles = [];
+    let bgStars = [];
+
+    // Input
+    let moveUp = false;
+    let moveDown = false;
+
+    // PeerJS
+    let peer;
+    let conn;
+    let isHost = false;
+    let roomId = '';
+    let remoteConnected = false;
+
+    // UI elements
+    const menuPanel = document.getElementById('menu-panel');
+    const onlinePanel = document.getElementById('online-panel');
+    const gameControls = document.getElementById('game-controls');
+    const backInGameBtn = document.getElementById('backInGameBtn');
+    const statusText = document.getElementById('status-text');
+    const roomIdInput = document.getElementById('roomIdInput');
+
+    // ==================== BACKGROUND ====================
+    function initBgStars() {
+      bgStars = [];
+      for (let i=0; i<50; i++) {
+        bgStars.push({
+          x: Math.random()*W, y: Math.random()*H,
+          r: Math.random()*1.8+0.3, twinkle: Math.random()*3+1, offset: Math.random()*Math.PI*2
+        });
+      }
+    }
+
+    // ==================== PARTICLES ====================
+    function spawnParticles(x, y, color, count=8) {
+      for (let i=0;i<count;i++) {
+        const a = Math.random()*Math.PI*2;
+        const s = 80+Math.random()*150;
+        particles.push({x,y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:0.5, maxLife:0.6, r:2+Math.random()*3, color});
+      }
+    }
+
+    // ==================== BULLET DENGAN KECEPATAN BERDASARKAN RITME KETUKAN ====================
+    function getBulletSpeed() {
+      const now = performance.now();
+      if (player.lastTapTime === 0) {
+        player.lastTapTime = now;
+        return 400; // default
+      }
+      const delta = now - player.lastTapTime; // ms
+      player.lastTapTime = now;
+      // Semakin kecil delta, semakin cepat tembakan
+      if (delta < 200) return 650;       // sangat cepat
+      if (delta < 350) return 550;       // cepat
+      if (delta < 550) return 420;       // normal
+      if (delta < 800) return 300;       // lambat
+      return 220;                        // sangat lambat
+    }
+
+    function playerFire() {
+      if (player.shootCooldown > 0) return;
+      const speed = getBulletSpeed();
+      bullets.push({ x: player.x+18, y: player.y, vx: speed, vy: 0, radius: 6, owner: 'player' });
+      player.shootCooldown = player.shootDelay;
+      if (currentMode === MODE.ONLINE && conn && remoteConnected) {
+        conn.send({ type: 'fire', y: player.y });
+      }
+    }
+
+    function opponentFire() {
+      if (opponent.shootCooldown > 0) return;
+      // Kecepatan peluru lawan (AI / remote) tetap default
+      bullets.push({ x: opponent.x-18, y: opponent.y, vx: -400, vy: 0, radius: 6, owner: 'opponent' });
+      opponent.shootCooldown = opponent.shootDelay;
+      if (currentMode === MODE.ONLINE && conn && remoteConnected && isHost) {
+        conn.send({ type: 'fire', y: opponent.y });
+      }
+    }
+
+    function applyDamage(targetIsPlayer) {
+      if (targetIsPlayer) {
+        player.lives--;
+        spawnParticles(player.x, player.y, '#FF4444', 12);
+        if (player.lives <= 0) {
+          gameOver = true;
+          gameRunning = false;
+          if (currentMode === MODE.ONLINE && conn) conn.send({ type: 'gameover', winner: 'opponent' });
+        }
+      } else {
+        opponent.lives--;
+        spawnParticles(opponent.x, opponent.y, '#FF4444', 12);
+        if (opponent.lives <= 0) {
+          gameOver = true;
+          gameRunning = false;
+          if (currentMode === MODE.ONLINE && conn) conn.send({ type: 'gameover', winner: 'player' });
+        }
+      }
+    }
+
+    // ==================== PEERJS ====================
+    function setupHost() {
+      isHost = true;
+      roomId = 'star-' + Math.random().toString(36).substring(2,8);
+      roomIdInput.value = roomId;
+      statusText.textContent = 'ID Room: ' + roomId + ' (bagikan ke teman)';
+      peer = new Peer(roomId, { host: '0.peerjs.com', port: 443, secure: true });
+      peer.on('open', (id) => {
+        statusText.textContent = 'Menunggu lawan... ID: ' + id;
+      });
+      peer.on('connection', (c) => {
+        if (conn) { c.close(); return; }
+        conn = c;
+        setupConnection();
+        remoteConnected = true;
+        startGame(MODE.ONLINE);
+        statusText.textContent = 'Lawan terhubung!';
+        onlinePanel.classList.add('hidden');
+      });
+      peer.on('error', (e) => statusText.textContent = 'Error: '+e.message);
+    }
+
+    function setupClient(joinId) {
+      isHost = false;
+      peer = new Peer({ host: '0.peerjs.com', port: 443, secure: true });
+      peer.on('open', () => {
+        conn = peer.connect(joinId, { reliable: true });
+        setupConnection();
+        conn.on('open', () => {
+          remoteConnected = true;
+          startGame(MODE.ONLINE);
+          statusText.textContent = 'Terhubung!';
+          onlinePanel.classList.add('hidden');
+        });
+        conn.on('error', (e) => statusText.textContent = 'Gagal: '+e.message);
+      });
+      peer.on('error', (e) => statusText.textContent = 'Error: '+e.message);
+    }
+
+    function setupConnection() {
+      if (!conn) return;
+      conn.on('data', (data) => {
+        if (!gameRunning) return;
+        switch(data.type) {
+          case 'pos': opponent.y = data.y; break;
+          case 'fire': 
+            bullets.push({ x: opponent.x-18, y: data.y, vx: -400, vy: 0, radius: 6, owner: 'opponent' }); 
+            break;
+          case 'hit': applyDamage(true); break;
+          case 'gameover': gameOver = true; gameRunning = false; break;
+        }
+      });
+      conn.on('close', () => {
+        remoteConnected = false;
+        if (gameRunning) {
+          statusText.textContent = 'Koneksi terputus.';
+          gameRunning = false;
+          gameOver = true;
+        }
+      });
+    }
+
+    function sendPosition() {
+      if (!conn || !remoteConnected || !gameRunning) return;
+      conn.send({ type: 'pos', y: player.y });
+    }
+
+    // ==================== AI ====================
+    function updateAI(dt) {
+      if (currentMode !== MODE.SINGLE || !gameRunning) return;
+      opponent.aiTimer += dt;
+      if (opponent.aiTimer > 1.2 + Math.random()*0.8) {
+        opponent.aiTimer = 0;
+        opponent.aiDir = (Math.random() > 0.5 ? 1 : -1) * (0.5 + Math.random());
+      }
+      opponent.y += opponent.aiDir * opponent.aiSpeed * dt;
+      opponent.y = Math.max(opponent.height/2, Math.min(H - opponent.height/2, opponent.y));
+      if (Math.random() < 0.02 && opponent.shootCooldown <= 0) {
+        opponentFire();
+      }
+    }
+
+    // ==================== GAME LOGIC ====================
+    function startGame(mode) {
+      currentMode = mode;
+      resetPlayers();
+      bullets = [];
+      particles = [];
+      gameOver = false;
+      gameRunning = true;
+      player.lastTapTime = 0;
+      menuPanel.classList.add('hidden');
+      gameControls.classList.remove('hidden');
+      gameControls.style.display = 'flex';
+      backInGameBtn.style.display = 'block';
+      if (mode === MODE.SINGLE) {
+        opponent.aiTimer = 0;
+        opponent.aiDir = 1;
+      }
+    }
+
+    function resetPlayers() {
+      player.y = H/2; player.lives = 5; player.shootCooldown = 0;
+      opponent.y = H/2; opponent.lives = 5; opponent.shootCooldown = 0;
+    }
+
+    function backToMenu() {
+      gameRunning = false;
+      gameOver = false;
+      currentMode = MODE.NONE;
+      if (conn) { conn.close(); conn = null; }
+      if (peer) { peer.destroy(); peer = null; }
+      remoteConnected = false;
+      menuPanel.classList.remove('hidden');
+      onlinePanel.classList.add('hidden');
+      gameControls.classList.add('hidden');
+      gameControls.style.display = 'none';
+      backInGameBtn.style.display = 'none';
+      bullets = [];
+      particles = [];
+    }
+
+    // ==================== UPDATE ====================
+    let lastTime = performance.now();
+    let posSendTimer = 0;
+    const POS_INTERVAL = 0.05;
+
+    function update(dt) {
+      if (dt > 0.1) dt = 0.1;
+      if (!gameRunning) return;
+
+      if (moveUp) player.y -= 250 * dt;
+      if (moveDown) player.y += 250 * dt;
+      player.y = Math.max(player.height/2, Math.min(H - player.height/2, player.y));
+
+      if (player.shootCooldown > 0) player.shootCooldown -= dt;
+      if (opponent.shootCooldown > 0) opponent.shootCooldown -= dt;
+
+      if (currentMode === MODE.ONLINE && remoteConnected) {
+        posSendTimer += dt;
+        if (posSendTimer >= POS_INTERVAL) { posSendTimer = 0; sendPosition(); }
+      }
+
+      updateAI(dt);
+
+      // Bullets
+      for (let i=bullets.length-1; i>=0; i--) {
+        const b = bullets[i];
+        b.x += b.vx * dt;
+        if (b.x < -20 || b.x > W+20) { bullets.splice(i,1); continue; }
+        if (b.owner === 'player') {
+          if (b.x + b.radius > opponent.x - opponent.width/2 && b.x - b.radius < opponent.x + opponent.width/2 &&
+              b.y > opponent.y - opponent.height/2 && b.y < opponent.y + opponent.height/2) {
+            applyDamage(false);
+            bullets.splice(i,1);
+            if (currentMode === MODE.ONLINE && conn && remoteConnected) conn.send({ type: 'hit' });
+          }
+        } else {
+          if (b.x + b.radius > player.x - player.width/2 && b.x - b.radius < player.x + player.width/2 &&
+              b.y > player.y - player.height/2 && b.y < player.y + player.height/2) {
+            applyDamage(true);
+            bullets.splice(i,1);
+          }
+        }
+      }
+
+      // Particles
+      for (let i=particles.length-1; i>=0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.life -= dt;
+        if (p.life <= 0) particles.splice(i,1);
+      }
+
+      const t = performance.now()/1000;
+      for (let s of bgStars) s.opacity = 0.4 + 0.4 * Math.sin(t * s.twinkle + s.offset);
+    }
+
+    // ==================== RENDER ====================
+    function drawPlayer(x, y, w, h, color, lightColor, isLeft) {
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      if (isLeft) { ctx.moveTo(w/2, -h/2); ctx.lineTo(-w/2, 0); ctx.lineTo(w/2, h/2); }
+      else { ctx.moveTo(-w/2, -h/2); ctx.lineTo(w/2, 0); ctx.lineTo(-w/2, h/2); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = lightColor; ctx.beginPath(); ctx.arc(0,0,w/3,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0,0,W,H);
+      for (let s of bgStars) {
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(255,255,255,${s.opacity||0.5})`; ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.setLineDash([8,8]); ctx.beginPath();
+      ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+
+      for (let b of bullets) {
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, 2*Math.PI);
+        ctx.fillStyle = b.owner==='player' ? '#FFD700' : '#FF5252'; ctx.fill();
+        ctx.fillStyle = 'white'; ctx.arc(b.x, b.y, b.radius*0.5,0,2*Math.PI); ctx.fill();
+      }
+      for (let p of particles) {
+        const alpha = p.life/p.maxLife;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r*alpha,0,2*Math.PI);
+        let c = p.color;
+        if (c.startsWith('#')) {
+          let r=parseInt(c.slice(1,3),16), g=parseInt(c.slice(3,5),16), b=parseInt(c.slice(5,7),16);
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        } else ctx.fillStyle = c.replace(')', `,${alpha})`).replace('rgb','rgba');
+        ctx.fill();
+      }
+
+      drawPlayer(player.x, player.y, player.width, player.height, player.color, player.lightColor, true);
+      drawPlayer(opponent.x, opponent.y, opponent.width, opponent.height, opponent.color, opponent.lightColor, false);
+
+      ctx.font = 'bold 16px "Segoe UI"'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#4FC3F7'; ctx.fillText('Kamu', player.x, 30);
+      ctx.fillStyle = '#EF5350'; ctx.fillText(currentMode===MODE.SINGLE?'AI':'Lawan', opponent.x, 30);
+      ctx.font = '14px "Segoe UI"'; ctx.fillStyle = '#fff';
+      ctx.fillText('❤️ '+player.lives, player.x, 50);
+      ctx.fillText('❤️ '+opponent.lives, opponent.x, 50);
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = '#FFD700'; ctx.font = 'bold 28px "Segoe UI"';
+        let msg = player.lives > 0 ? 'Kamu Menang!' : 'Kamu Kalah';
+        ctx.fillText(msg, W/2, H/2-20);
+        ctx.font = '18px "Segoe UI"'; ctx.fillStyle = '#fff';
+        ctx.fillText('Ketuk layar untuk main lagi', W/2, H/2+30);
+      }
+    }
+
+    function gameLoop(ts) {
+      const dt = (ts - lastTime)/1000;
+      lastTime = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== KONTROL VIRTUAL & KEYBOARD ====================
+    function bindControls() {
+      const btnUp = document.getElementById('btnUp');
+      const btnDown = document.getElementById('btnDown');
+      const btnFire = document.getElementById('btnFire');
+      function setMoveUp(e) { e.preventDefault(); moveUp = true; }
+      function setMoveDown(e) { e.preventDefault(); moveDown = true; }
+      function releaseUp(e) { e.preventDefault(); moveUp = false; }
+      function releaseDown(e) { e.preventDefault(); moveDown = false; }
+      function doFire(e) { e.preventDefault(); playerFire(); }
+      btnUp.addEventListener('touchstart', setMoveUp); btnUp.addEventListener('touchend', releaseUp);
+      btnUp.addEventListener('mousedown', setMoveUp); btnUp.addEventListener('mouseup', releaseUp);
+      btnDown.addEventListener('touchstart', setMoveDown); btnDown.addEventListener('touchend', releaseDown);
+      btnDown.addEventListener('mousedown', setMoveDown); btnDown.addEventListener('mouseup', releaseDown);
+      btnFire.addEventListener('touchstart', doFire); btnFire.addEventListener('mousedown', doFire);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!gameRunning) return;
+      if (e.key === 'w' || e.key === 'W') moveUp = true;
+      if (e.key === 's' || e.key === 'S') moveDown = true;
+      if (e.key === ' ' || e.key === 'f') { e.preventDefault(); playerFire(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'w' || e.key === 'W') moveUp = false;
+      if (e.key === 's' || e.key === 'S') moveDown = false;
+    });
+
+    // Klik canvas saat game over untuk restart single / kembali ke menu online
+    canvas.addEventListener('click', () => {
+      if (gameOver) {
+        if (currentMode === MODE.SINGLE) startGame(MODE.SINGLE);
+        else backToMenu();
+      }
+    });
+
+    // Tombol kembali saat bermain
+    backInGameBtn.addEventListener('click', backToMenu);
+    document.getElementById('btnSingle').addEventListener('click', () => startGame(MODE.SINGLE));
+    document.getElementById('btnOnline').addEventListener('click', () => {
+      menuPanel.classList.add('hidden');
+      onlinePanel.classList.remove('hidden');
+      onlinePanel.style.display = 'flex';
+    });
+    document.getElementById('backToMenuBtn').addEventListener('click', () => {
+      onlinePanel.classList.add('hidden');
+      menuPanel.classList.remove('hidden');
+      if (peer) peer.destroy();
+      peer = null;
+    });
+    document.getElementById('hostBtn').addEventListener('click', () => {
+      if (peer) peer.destroy();
+      setupHost();
+    });
+    document.getElementById('joinBtn').addEventListener('click', () => {
+      const id = roomIdInput.value.trim();
+      if (!id) { statusText.textContent = 'Masukkan ID room'; return; }
+      if (peer) peer.destroy();
+      setupClient(id);
+    });
+
+    initBgStars();
+    bindControls();
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  })();
+</script>
+</body>
+</html>
